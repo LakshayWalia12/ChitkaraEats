@@ -1,6 +1,6 @@
+
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
-
 import './App.css'
 
 const locations = {
@@ -27,19 +27,19 @@ const locations = {
 }
 
 const products = [
-  ['Classic Maggi', 50, '🍜', 'Classic masala noodles'],
-  ['Veg Burger', 70, '🍔', 'Crispy patty with fresh veggies'],
-  ['Chicken Burger', 99, '🍗', 'Juicy grilled chicken patty'],
-  ['Chocolate Shake', 90, '🍫', 'Thick and creamy chocolate shake'],
-  ['Oreo Shake', 95, '🍪', 'Loaded with crushed Oreo cookies'],
-  ['Egg Roll', 60, '🥚', 'Spicy egg wrap with onions'],
-  ['Notebook (200 pg)', 40, '📓', 'Ruled notebook, spiral bound'],
-  ['Xerox / Printout (per page)', 2, '🖨️', 'Black & white printout per page'],
-  ['Cheese Maggi', 70, '🧀', 'Creamy cheesy Maggi'],
-  ['Masala Maggi', 60, '🍜', 'Spicy campus favourite'],
-  ['Kulhad Chai', 30, '☕', 'Hot chai in a kulhad'],
-  ['Cold Coffee', 80, '🥤', 'Chilled creamy coffee'],
-  ['Paneer Roll', 90, '🌯', 'Spicy paneer wrap']
+  { name: 'Classic Maggi', price: 50, emoji: '🍜', description: 'Classic masala noodles', category: 'Late Night Maggi', outlet: 'Tuck Shop' },
+  { name: 'Veg Burger', price: 70, emoji: '🍔', description: 'Crispy patty with fresh veggies', category: 'Burgers & Meals', outlet: 'Punjab 13' },
+  { name: 'Chicken Burger', price: 99, emoji: '🍗', description: 'Juicy grilled chicken patty', category: 'Burgers & Meals', outlet: 'Punjab 13' },
+  { name: 'Chocolate Shake', price: 90, emoji: '🍫', description: 'Thick and creamy chocolate shake', category: 'Shakes & Drinks', outlet: 'Healthy Wave' },
+  { name: 'Oreo Shake', price: 95, emoji: '🍪', description: 'Loaded with crushed Oreo cookies', category: 'Shakes & Drinks', outlet: 'Healthy Wave' },
+  { name: 'Egg Roll', price: 60, emoji: '🥚', description: 'Spicy egg wrap with onions', category: 'Kathi Rolls', outlet: 'Healthy Wave' },
+  { name: 'Notebook (200 pg)', price: 40, emoji: '📓', description: 'Ruled notebook, spiral bound', category: 'Stationery & Print', outlet: 'Tuck Shop' },
+  { name: 'Xerox / Printout (per page)', price: 2, emoji: '🖨️', description: 'Black & white printout per page', category: 'Stationery & Print', outlet: 'Tuck Shop' },
+  { name: 'Cheese Maggi', price: 70, emoji: '🧀', description: 'Creamy cheesy Maggi', category: 'Late Night Maggi', outlet: 'Tuck Shop' },
+  { name: 'Masala Maggi', price: 60, emoji: '🍜', description: 'Spicy campus favourite', category: 'Late Night Maggi', outlet: 'Tuck Shop' },
+  { name: 'Kulhad Chai', price: 30, emoji: '☕', description: 'Hot chai in a kulhad', category: 'Chai & Coffee', outlet: 'Chai Nagri' },
+  { name: 'Cold Coffee', price: 80, emoji: '🥤', description: 'Chilled creamy coffee', category: 'Chai & Coffee', outlet: 'Chai Nagri' },
+  { name: 'Paneer Roll', price: 90, emoji: '🌯', description: 'Spicy paneer wrap', category: 'Kathi Rolls', outlet: 'Healthy Wave' }
 ]
 
 const outlets = [
@@ -49,12 +49,25 @@ const outlets = [
   ['Tuck Shop', '🌙', '15 min', '★ 4.7', 'Biscuits, Chips, Midnight Maggi', 'Open till 2 AM', 'blue-bg']
 ]
 
+const categories = [
+  'Chai & Coffee',
+  'Kathi Rolls',
+  'Late Night Maggi',
+  'Burgers & Meals',
+  'Shakes & Drinks',
+  'Stationery & Print'
+]
+
 function App() {
-  // React Router navigation
   const navigate = useNavigate()
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [location, setLocation] = useState(locations['Boys Hostels'][0])
+  const [category, setCategory] = useState('All')
+  const [outletFilter, setOutletFilter] = useState('All')
+  const [sortOrder, setSortOrder] = useState('default')
+  const [selectedProduct, setSelectedProduct] = useState(null)
 
   const [cart, setCart] = useState(() =>
     JSON.parse(sessionStorage.getItem('chitkaraEatsCart') || '{}')
@@ -68,7 +81,6 @@ function App() {
     const savedStudent = JSON.parse(
       sessionStorage.getItem('chitkaraEatsStudent') || 'null'
     )
-
     setStudent(savedStudent)
   }, [])
 
@@ -76,13 +88,45 @@ function App() {
     sessionStorage.setItem('chitkaraEatsCart', JSON.stringify(cart))
   }, [cart])
 
-  const filteredProducts = useMemo(() => {
-    const q = search.toLowerCase().trim()
+  // Search debounce: 350 milliseconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search)
+    }, 350)
 
-    return products.filter(([name, , , description]) =>
-      `${name} ${description}`.toLowerCase().includes(q)
-    )
+    return () => clearTimeout(timer)
   }, [search])
+
+  // Filter and sort products
+  const filteredProducts = useMemo(() => {
+    let result = [...products]
+
+    const q = debouncedSearch.toLowerCase().trim()
+
+    if (q) {
+      result = result.filter(product =>
+        `${product.name} ${product.description} ${product.category} ${product.outlet}`
+          .toLowerCase()
+          .includes(q)
+      )
+    }
+
+    if (category !== 'All') {
+      result = result.filter(product => product.category === category)
+    }
+
+    if (outletFilter !== 'All') {
+      result = result.filter(product => product.outlet === outletFilter)
+    }
+
+    if (sortOrder === 'low') {
+      result.sort((a, b) => a.price - b.price)
+    } else if (sortOrder === 'high') {
+      result.sort((a, b) => b.price - a.price)
+    }
+
+    return result
+  }, [debouncedSearch, category, outletFilter, sortOrder])
 
   const cartCount = Object.values(cart).reduce(
     (sum, item) => sum + item.qty,
@@ -99,17 +143,14 @@ function App() {
 
   function showToast(message) {
     setToast(message)
-
-    setTimeout(() => {
-      setToast('')
-    }, 1600)
+    setTimeout(() => setToast(''), 1600)
   }
 
   function addToCart(name, price) {
-    setCart((oldCart) => ({
+    setCart(oldCart => ({
       ...oldCart,
       [name]: {
-        price: price,
+        price,
         qty: (oldCart[name]?.qty || 0) + 1
       }
     }))
@@ -118,12 +159,10 @@ function App() {
   }
 
   function changeQty(name, amount) {
-    setCart((oldCart) => {
+    setCart(oldCart => {
       const item = oldCart[name]
 
-      if (!item) {
-        return oldCart
-      }
+      if (!item) return oldCart
 
       const qty = item.qty + amount
       const next = { ...oldCart }
@@ -131,42 +170,36 @@ function App() {
       if (qty <= 0) {
         delete next[name]
       } else {
-        next[name] = {
-          ...item,
-          qty: qty
-        }
+        next[name] = { ...item, qty }
       }
 
       return next
     })
   }
 
+  function clearFilters() {
+    setSearch('')
+    setDebouncedSearch('')
+    setCategory('All')
+    setOutletFilter('All')
+    setSortOrder('default')
+  }
+
   function logout() {
     sessionStorage.removeItem('chitkaraEatsLoggedIn')
     sessionStorage.removeItem('chitkaraEatsStudent')
-
     setStudent(null)
-
     showToast('Logged out')
   }
 
-  // Go to React Checkout page
   function goToCheckout() {
     if (!cartCount) {
       alert('Your cart is empty!')
       return
     }
 
-    // Save selected delivery location
-    sessionStorage.setItem(
-      'chitkaraEatsDeliveryLocation',
-      location
-    )
-
-    // React Router se checkout page open hoga
+    sessionStorage.setItem('chitkaraEatsDeliveryLocation', location)
     navigate('/checkout')
-
-    // Cart panel close
     setCartOpen(false)
   }
 
@@ -185,14 +218,14 @@ function App() {
 
             <select
               value={location}
-              onChange={(e) => {
+              onChange={e => {
                 setLocation(e.target.value)
                 showToast(`Delivery location: ${e.target.value}`)
               }}
             >
               {Object.entries(locations).map(([group, items]) => (
                 <optgroup label={group} key={group}>
-                  {items.map((item) => (
+                  {items.map(item => (
                     <option key={item}>{item}</option>
                   ))}
                 </optgroup>
@@ -201,10 +234,7 @@ function App() {
           </div>
 
           <div className="account">
-            <span>
-              {student ? `👤 ${student.name}` : 'Student'}
-            </span>
-
+            <span>{student ? `👤 ${student.name}` : 'Student'}</span>
             <button type="button" onClick={logout}>
               Logout
             </button>
@@ -212,11 +242,10 @@ function App() {
 
           <div className="search">
             <span className="search-icon">⌕</span>
-
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Maggi, Cold Coffee, Rolls, Stationery..."
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search Maggi, Coffee, Rolls..."
             />
           </div>
 
@@ -234,7 +263,6 @@ function App() {
       {/* HERO */}
       <section className="hero">
         <div className="container hero-grid">
-
           <div>
             <span className="badge">
               EXCLUSIVE TO CHITKARA PUNJAB CAMPUS
@@ -253,7 +281,6 @@ function App() {
               <a className="btn primary" href="#menu">
                 Order Now →
               </a>
-
               <a className="btn outline" href="#outlets">
                 Explore Outlets
               </a>
@@ -264,12 +291,10 @@ function App() {
                 <strong>15–20 min</strong>
                 <small>Average Delivery</small>
               </div>
-
               <div className="stat">
                 <strong>10+</strong>
                 <small>Campus Outlets</small>
               </div>
-
               <div className="stat">
                 <strong>24 Hr</strong>
                 <small>Square One Open</small>
@@ -279,95 +304,79 @@ function App() {
 
           <div className="hero-art">
             <div className="food-circle">🍔</div>
-
-            <div className="float f1">
-              ⚡ Fast Campus Delivery
-            </div>
-
-            <div className="float f2">
-              🎓 Student Friendly Prices
-            </div>
+            <div className="float f1">⚡ Fast Campus Delivery</div>
+            <div className="float f2">🎓 Student Friendly Prices</div>
           </div>
-
         </div>
       </section>
 
       {/* CATEGORIES */}
       <section id="categories">
         <div className="container">
-
           <div className="section-head">
             <div>
               <h2>Quick Categories</h2>
               <p>Find exactly what you are craving</p>
             </div>
-
-            <a className="red-link" href="#menu">
-              See All
-            </a>
+            <a className="red-link" href="#menu">See All</a>
           </div>
 
           <div className="categories">
             {[
-              '☕ Chai & Coffee',
-              '🌯 Kathi Rolls',
-              '🍜 Late Night Maggi',
-              '🍔 Burgers & Meals',
-              '🥤 Shakes & Drinks',
-              '📝 Stationery & Print'
-            ].map((item) => (
-              <a
+              ['☕', 'Chai & Coffee'],
+              ['🌯', 'Kathi Rolls'],
+              ['🍜', 'Late Night Maggi'],
+              ['🍔', 'Burgers & Meals'],
+              ['🥤', 'Shakes & Drinks'],
+              ['📝', 'Stationery & Print']
+            ].map(([emoji, name]) => (
+              <button
+                type="button"
                 className="category"
-                href="#menu"
-                key={item}
+                key={name}
+                onClick={() => {
+                  setCategory(name)
+                  document.getElementById('menu')?.scrollIntoView({
+                    behavior: 'smooth'
+                  })
+                }}
+                style={{
+                  border: category === name ? '2px solid #d32f2f' : '',
+                  cursor: 'pointer'
+                }}
               >
-                <span className="emoji">
-                  {item.split(' ')[0]}
-                </span>
-
-                {item.substring(item.indexOf(' ') + 1)}
-              </a>
+                <span className="emoji">{emoji}</span>
+                {name}
+              </button>
             ))}
           </div>
-
         </div>
       </section>
 
       {/* OUTLETS */}
       <section id="outlets">
         <div className="container">
-
           <div className="section-head">
             <div>
               <h2>Popular Campus Spots</h2>
               <p>Student favourites around campus</p>
             </div>
-
-            <a className="red-link" href="#menu">
-              View Menu
-            </a>
+            <a className="red-link" href="#menu">View Menu</a>
           </div>
 
           <div className="outlets">
             {outlets.map(
               ([name, emoji, time, rating, info, minimum, bg]) => (
                 <article className="card" key={name}>
-
                   <div className={`outlet-img ${bg}`}>
                     {emoji}
-
-                    <span className="time">
-                      {time}
-                    </span>
+                    <span className="time">{time}</span>
                   </div>
 
                   <div className="card-body">
-
                     <div className="title-row">
                       <h3>{name}</h3>
-                      <span className="rating">
-                        {rating}
-                      </span>
+                      <span className="rating">{rating}</span>
                     </div>
 
                     <p className="muted info">
@@ -378,34 +387,35 @@ function App() {
 
                     <div className="card-foot">
                       <span>{minimum}</span>
-
                       <span className="status">
-                        ● {name === 'Tuck Shop'
-                          ? 'Active'
-                          : 'Open Now'}
+                        ● {name === 'Tuck Shop' ? 'Active' : 'Open Now'}
                       </span>
                     </div>
 
-                    <a
+                    <button
                       className="menu-btn"
-                      href="#menu"
+                      type="button"
+                      onClick={() => {
+                        setOutletFilter(name)
+                        setCategory('All')
+                        document.getElementById('menu')?.scrollIntoView({
+                          behavior: 'smooth'
+                        })
+                      }}
                     >
                       View Menu
-                    </a>
-
+                    </button>
                   </div>
                 </article>
               )
             )}
           </div>
-
         </div>
       </section>
 
       {/* MENU */}
       <section id="menu">
         <div className="container">
-
           <div className="section-head">
             <div>
               <h2>Popular Picks</h2>
@@ -413,54 +423,187 @@ function App() {
             </div>
           </div>
 
-          <div className="products">
-            {filteredProducts.map(
-              ([name, price, emoji, description]) => (
-                <article
-                  className="card product"
-                  key={name}
-                >
+          {/* FILTERS */}
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '25px'
+          }}>
+            <select
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+              style={filterStyle}
+            >
+              <option value="All">All Categories</option>
+              {categories.map(item => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
 
-                  <div className="product-img">
-                    {emoji}
-                  </div>
+            <select
+              value={outletFilter}
+              onChange={e => setOutletFilter(e.target.value)}
+              style={filterStyle}
+            >
+              <option value="All">All Outlets</option>
+              {outlets.map(([name]) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
 
-                  <div>
-                    <h3>{name}</h3>
+            <select
+              value={sortOrder}
+              onChange={e => setSortOrder(e.target.value)}
+              style={filterStyle}
+            >
+              <option value="default">Sort by Price</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
 
-                    <p>{description}</p>
-
-                    <div className="product-bottom">
-
-                      <span className="price">
-                        ₹{price}
-                      </span>
-
-                      <button
-                        className="add add-btn"
-                        type="button"
-                        onClick={() =>
-                          addToCart(name, price)
-                        }
-                      >
-                        + Add
-                      </button>
-
-                    </div>
-                  </div>
-
-                </article>
-              )
-            )}
+            <button
+              type="button"
+              onClick={clearFilters}
+              style={{
+                ...filterStyle,
+                background: '#d32f2f',
+                color: 'white',
+                cursor: 'pointer'
+              }}
+            >
+              Clear Filters ✕
+            </button>
           </div>
 
+          <p style={{ marginBottom: '18px', color: '#777' }}>
+            Showing {filteredProducts.length} products
+          </p>
+
+          {/* PRODUCT CARDS */}
+          <div className="products">
+            {filteredProducts.map(product => (
+              <article
+                className="card product"
+                key={product.name}
+                onClick={() => setSelectedProduct(product)}
+                style={{ cursor: 'pointer' }}
+              >
+                <div className="product-img">
+                  {product.emoji}
+                </div>
+
+                <div>
+                  <h3>{product.name}</h3>
+                  <p>{product.description}</p>
+
+                  <small style={{ color: '#777' }}>
+                    {product.category} • {product.outlet}
+                  </small>
+
+                  <div className="product-bottom">
+                    <span className="price">₹{product.price}</span>
+
+                    <button
+                      className="add add-btn"
+                      type="button"
+                      onClick={e => {
+                        e.stopPropagation()
+                        addToCart(product.name, product.price)
+                      }}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredProducts.length === 0 && (
+            <div style={{
+              textAlign: 'center',
+              padding: '45px 15px',
+              color: '#777'
+            }}>
+              <h3>No products found 😕</h3>
+              <p>Try another search or clear your filters.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="add"
+              >
+                Clear Filters
+              </button>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* PRODUCT DETAILS MODAL */}
+      {selectedProduct && (
+        <div
+          onClick={() => setSelectedProduct(null)}
+          style={modalOverlay}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={modalBox}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedProduct(null)}
+              style={closeButton}
+            >
+              ✕
+            </button>
+
+            <div style={{ fontSize: '85px', textAlign: 'center' }}>
+              {selectedProduct.emoji}
+            </div>
+
+            <h2 style={{ textAlign: 'center', margin: '12px 0' }}>
+              {selectedProduct.name}
+            </h2>
+
+            <p style={{ textAlign: 'center', color: '#777' }}>
+              {selectedProduct.description}
+            </p>
+
+            <p style={{ marginTop: '15px' }}>
+              <strong>Category:</strong> {selectedProduct.category}
+            </p>
+
+            <p>
+              <strong>Outlet:</strong> {selectedProduct.outlet}
+            </p>
+
+            <h2 style={{
+              textAlign: 'center',
+              color: '#d32f2f',
+              margin: '18px'
+            }}>
+              ₹{selectedProduct.price}
+            </h2>
+
+            <button
+              type="button"
+              className="add"
+              style={{ width: '100%', padding: '13px' }}
+              onClick={() => {
+                addToCart(selectedProduct.name, selectedProduct.price)
+                setSelectedProduct(null)
+              }}
+            >
+              + Add to Cart
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* WHY CHITKARAEATS */}
       <section className="why">
         <div className="container">
-
           <div className="section-head">
             <div>
               <h2>Why Students Love ChitkaraEats</h2>
@@ -470,59 +613,26 @@ function App() {
 
           <div className="features">
             {[
-              [
-                '⚡',
-                'Fast Campus Delivery',
-                'Get your food delivered around campus in just 15–20 minutes.'
-              ],
-              [
-                '💰',
-                'Zero Delivery Fee',
-                'Student-first pricing with no unnecessary delivery charges.'
-              ],
-              [
-                '🌙',
-                'Late Night Food',
-                'Cravings after midnight? Tuck shop and night food have you covered.'
-              ],
-              [
-                '📍',
-                'Hostel Delivery',
-                'Choose your hostel or academic block for convenient delivery.'
-              ],
-              [
-                '🎓',
-                'Student Friendly Prices',
-                "Affordable options designed around a student's budget."
-              ],
-              [
-                '🛍️',
-                'Food + Stationery',
-                'Order food and study essentials from one convenient platform.'
-              ]
+              ['⚡', 'Fast Campus Delivery', 'Get your food delivered around campus in just 15–20 minutes.'],
+              ['💰', 'Zero Delivery Fee', 'Student-first pricing with no unnecessary delivery charges.'],
+              ['🌙', 'Late Night Food', 'Cravings after midnight? Tuck shop and night food have you covered.'],
+              ['📍', 'Hostel Delivery', 'Choose your hostel or academic block for convenient delivery.'],
+              ['🎓', 'Student Friendly Prices', "Affordable options designed around a student's budget."],
+              ['🛍️', 'Food + Stationery', 'Order food and study essentials from one convenient platform.']
             ].map(([icon, title, text]) => (
-              <div
-                className="feature"
-                key={title}
-              >
-                <span className="feature-icon">
-                  {icon}
-                </span>
-
+              <div className="feature" key={title}>
+                <span className="feature-icon">{icon}</span>
                 <h3>{title}</h3>
-
                 <p>{text}</p>
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
       {/* HOW IT WORKS */}
       <section className="how">
         <div className="container">
-
           <div className="section-head">
             <div>
               <h2>How Hostel Delivery Works</h2>
@@ -532,45 +642,24 @@ function App() {
 
           <div className="steps">
             {[
-              [
-                '1',
-                'Pick Your Hostel',
-                'Select your hostel or campus block from the top bar.'
-              ],
-              [
-                '2',
-                'Order Food & Needs',
-                'Choose snacks, meals, drinks or stationery.'
-              ],
-              [
-                '3',
-                'Receive at Gate',
-                'Get your order delivered to your selected location.'
-              ]
+              ['1', 'Pick Your Hostel', 'Select your hostel or campus block from the top bar.'],
+              ['2', 'Order Food & Needs', 'Choose snacks, meals, drinks or stationery.'],
+              ['3', 'Receive at Gate', 'Get your order delivered to your selected location.']
             ].map(([no, title, text]) => (
               <div className="step" key={no}>
-
-                <div className="step-no">
-                  {no}
-                </div>
-
+                <div className="step-no">{no}</div>
                 <h3>{title}</h3>
-
                 <p>{text}</p>
-
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
       {/* FOOTER */}
       <footer>
         <div className="container">
-
           <div className="footer-grid">
-
             <div>
               <h3>ChitkaraEats</h3>
               <p>
@@ -582,7 +671,6 @@ function App() {
 
             <div>
               <h4>Hostel Zones</h4>
-
               <ul>
                 <li>Alfred Nobel</li>
                 <li>Archimedies</li>
@@ -594,7 +682,6 @@ function App() {
 
             <div>
               <h4>Popular Outlets</h4>
-
               <ul>
                 <li>Square One</li>
                 <li>Chai Nagri</li>
@@ -605,28 +692,17 @@ function App() {
 
             <div>
               <h4>Help & Support</h4>
-
               <ul>
-                <li>
-                  <a href="#">Student Support Chat</a>
-                </li>
-
-                <li>
-                  <a href="#">Become a Delivery Runner</a>
-                </li>
-
-                <li>
-                  <a href="#">Outlet Partner Login</a>
-                </li>
+                <li><a href="#">Student Support Chat</a></li>
+                <li><a href="#">Become a Delivery Runner</a></li>
+                <li><a href="#">Outlet Partner Login</a></li>
               </ul>
             </div>
-
           </div>
 
           <div className="copyright">
             © 2026 ChitkaraEats • Independent Student Delivery Network • Chitkara University, Punjab
           </div>
-
         </div>
       </footer>
 
@@ -634,10 +710,8 @@ function App() {
       {cartOpen && (
         <>
           <div className="cart-panel open">
-
             <div className="cart-head">
               <h2>Your Cart 🛒</h2>
-
               <button
                 className="close"
                 type="button"
@@ -648,86 +722,54 @@ function App() {
             </div>
 
             <div className="cart-demo">
-
               {!cartCount ? (
                 <div className="empty-cart">
                   Your cart is empty. Add something delicious! 🍜
                 </div>
               ) : (
                 <>
-                  {Object.entries(cart).map(
-                    ([name, item]) => (
-                      <div
-                        className="cart-item"
-                        key={name}
-                      >
+                  {Object.entries(cart).map(([name, item]) => (
+                    <div className="cart-item" key={name}>
+                      <span>{name} × {item.qty}</span>
+                      <strong>₹{item.price * item.qty}</strong>
 
-                        <span>
-                          {name} × {item.qty}
-                        </span>
-
-                        <strong>
-                          ₹{item.price * item.qty}
-                        </strong>
-
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: '5px'
-                          }}
+                      <div style={{ display: 'flex', gap: '5px' }}>
+                        <button
+                          className="qty-btn"
+                          type="button"
+                          onClick={() => changeQty(name, -1)}
                         >
-                          <button
-                            className="qty-btn"
-                            onClick={() =>
-                              changeQty(name, -1)
-                            }
-                          >
-                            −
-                          </button>
+                          −
+                        </button>
 
-                          <button
-                            className="qty-btn"
-                            onClick={() =>
-                              changeQty(name, 1)
-                            }
-                          >
-                            +
-                          </button>
-                        </div>
-
+                        <button
+                          className="qty-btn"
+                          type="button"
+                          onClick={() => changeQty(name, 1)}
+                        >
+                          +
+                        </button>
                       </div>
-                    )
-                  )}
+                    </div>
+                  ))}
 
                   <br />
 
                   <p>
                     Subtotal
-                    <strong style={{ float: 'right' }}>
-                      ₹{subtotal}
-                    </strong>
+                    <strong style={{ float: 'right' }}>₹{subtotal}</strong>
                   </p>
 
                   <p>
                     Delivery Fee
-                    <strong
-                      style={{
-                        float: 'right',
-                        color: '#198754'
-                      }}
-                    >
+                    <strong style={{ float: 'right', color: '#198754' }}>
                       ₹0
                     </strong>
                   </p>
 
                   <p>
                     Student Discount
-                    <strong
-                      style={{
-                        float: 'right',
-                        color: '#d32f2f'
-                      }}
-                    >
+                    <strong style={{ float: 'right', color: '#d32f2f' }}>
                       -₹{discount}
                     </strong>
                   </p>
@@ -736,13 +778,9 @@ function App() {
 
                   <p style={{ fontSize: '18px' }}>
                     <strong>Total</strong>
-
-                    <strong style={{ float: 'right' }}>
-                      ₹{total}
-                    </strong>
+                    <strong style={{ float: 'right' }}>₹{total}</strong>
                   </p>
 
-                  {/* CHECKOUT BUTTON */}
                   <button
                     className="checkout"
                     type="button"
@@ -752,14 +790,13 @@ function App() {
                   </button>
                 </>
               )}
-
             </div>
           </div>
 
           <div
             className="cart-overlay open"
             onClick={() => setCartOpen(false)}
-          ></div>
+          />
         </>
       )}
 
@@ -771,6 +808,46 @@ function App() {
       )}
     </>
   )
+}
+
+const filterStyle = {
+  padding: '11px 14px',
+  border: '1px solid #ddd',
+  borderRadius: '8px',
+  fontSize: '14px',
+  background: 'white'
+}
+
+const modalOverlay = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(0,0,0,0.65)',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  zIndex: 9999,
+  padding: '15px'
+}
+
+const modalBox = {
+  position: 'relative',
+  background: 'white',
+  color: '#222',
+  width: '100%',
+  maxWidth: '420px',
+  padding: '30px',
+  borderRadius: '16px',
+  boxShadow: '0 10px 40px rgba(0,0,0,0.3)'
+}
+
+const closeButton = {
+  position: 'absolute',
+  right: '15px',
+  top: '12px',
+  border: 'none',
+  background: 'transparent',
+  fontSize: '22px',
+  cursor: 'pointer'
 }
 
 export default App
