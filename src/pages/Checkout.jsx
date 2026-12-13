@@ -13,13 +13,11 @@ function Checkout() {
   const [mobileNumber, setMobileNumber] = useState('')
   const [roomNumber, setRoomNumber] = useState('')
   const [instructions, setInstructions] = useState('')
-  const [paymentMethod, setPaymentMethod] =
-    useState('Cash on Delivery')
+  const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery')
 
   const [orderConfirmed, setOrderConfirmed] = useState(false)
   const [orderDetails, setOrderDetails] = useState(null)
 
-  // Load student, cart and delivery location
   useEffect(() => {
     const savedStudent = JSON.parse(
       sessionStorage.getItem('chitkaraEatsStudent') || 'null'
@@ -39,15 +37,12 @@ function Checkout() {
     setDeliveryLocation(savedLocation)
   }, [])
 
-  // Logout
   function handleLogout() {
     sessionStorage.removeItem('chitkaraEatsLoggedIn')
     sessionStorage.removeItem('chitkaraEatsStudent')
-
     navigate('/login')
   }
 
-  // Cart calculation
   const cartItems = Object.keys(cart)
 
   let subtotal = 0
@@ -55,7 +50,6 @@ function Checkout() {
 
   cartItems.forEach((name) => {
     const item = cart[name]
-
     count += item.qty
     subtotal += item.price * item.qty
   })
@@ -63,10 +57,8 @@ function Checkout() {
   const discount = subtotal >= 150 ? 20 : 0
   const total = subtotal - discount
 
-  // Place order
   function handlePlaceOrder() {
     if (cartItems.length === 0) {
-      alert('Your cart is empty!')
       return
     }
 
@@ -75,9 +67,7 @@ function Checkout() {
     const room = roomNumber.trim()
 
     if (!name || !mobile || !room) {
-      alert(
-        'Please fill Student Name, Mobile Number and Room Number.'
-      )
+      alert('Please fill Student Name, Mobile Number and Room Number.')
       return
     }
 
@@ -87,29 +77,37 @@ function Checkout() {
     }
 
     const orderId =
-      '#CE' + Math.floor(1000 + Math.random() * 9000)
+      'CE-' + Date.now().toString().slice(-8) +
+      '-' + Math.floor(100 + Math.random() * 900)
 
-    setOrderDetails({
-      orderId: orderId,
-      name: name,
-      room: room,
+    const newOrder = {
+      orderId,
+      name,
+      mobile,
+      room,
       payment: paymentMethod,
       instructions: instructions.trim() || 'None',
-      location: `${deliveryLocation} • Room ${room}`
-    })
+      location: `${deliveryLocation} • Room ${room}`,
+      total,
+      items: count,
+      date: new Date().toLocaleString()
+    }
 
+    setOrderDetails(newOrder)
     setOrderConfirmed(true)
 
-    // Clear cart after order
-    sessionStorage.removeItem('chitkaraEatsCart')
+    sessionStorage.setItem(
+      'chitkaraEatsLastOrder',
+      JSON.stringify(newOrder)
+    )
 
-    alert('Order placed successfully! 🎉')
+    sessionStorage.removeItem('chitkaraEatsCart')
+    setCart({})
   }
 
   return (
     <div className="checkout-page">
 
-      {/* NAVBAR */}
       <header className="navbar">
         <div className="container nav">
 
@@ -124,10 +122,7 @@ function Checkout() {
           <div className="checkout-user">
             👤 {student?.name || 'Student'}
 
-            <button
-              type="button"
-              onClick={handleLogout}
-            >
+            <button type="button" onClick={handleLogout}>
               Logout
             </button>
           </div>
@@ -135,19 +130,17 @@ function Checkout() {
         </div>
       </header>
 
-      {/* CHECKOUT CONTENT */}
       {!orderConfirmed ? (
         <main className="checkout-main">
-
           <div className="container">
 
             <button
-  className="back-btn"
-  type="button"
-  onClick={() => navigate('/home')}
->
-  ← Back to Menu
-</button>
+              className="back-btn"
+              type="button"
+              onClick={() => navigate('/home')}
+            >
+              ← Back to Menu
+            </button>
 
             <h1>Checkout</h1>
 
@@ -155,253 +148,231 @@ function Checkout() {
               Complete your details and place your order.
             </p>
 
-            <div className="checkout-grid">
+            {cartItems.length === 0 ? (
 
-              {/* LEFT SIDE */}
-              <section className="checkout-form">
-
-                <div className="checkout-card">
-
-                  <h2>Delivery Details</h2>
-
-                  <div className="checkout-location">
-                    📍 <strong>Deliver to:</strong>{' '}
-                    {deliveryLocation}
-                  </div>
-
-                  <div className="checkout-field">
-                    <label>Student Name</label>
-
-                    <input
-                      type="text"
-                      placeholder="Enter your name"
-                      value={studentName}
-                      onChange={(e) =>
-                        setStudentName(e.target.value)
-                      }
-                    />
-                  </div>
-
-                  <div className="checkout-field">
-                    <label>Mobile Number</label>
-
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength="10"
-                      placeholder="10-digit mobile number"
-                      value={mobileNumber}
-                      onChange={(e) =>
-                        setMobileNumber(e.target.value)
-                      }
-                    />
-                  </div>
-
-                  <div className="checkout-field">
-                    <label>Room Number</label>
-
-                    <input
-                      type="text"
-                      placeholder="Example: A-204"
-                      value={roomNumber}
-                      onChange={(e) =>
-                        setRoomNumber(e.target.value)
-                      }
-                    />
-                  </div>
-
-                  <div className="checkout-field">
-                    <label>Delivery Instructions</label>
-
-                    <textarea
-                      placeholder="Example: Call me when you reach the gate"
-                      value={instructions}
-                      onChange={(e) =>
-                        setInstructions(e.target.value)
-                      }
-                    ></textarea>
-                  </div>
-
+              <div className="checkout-card empty-checkout">
+                <div style={{ fontSize: '55px', marginBottom: '15px' }}>
+                  🛒
                 </div>
 
-                {/* PAYMENT */}
-                <div className="checkout-card">
+                <h2>Your Cart is Empty!</h2>
 
-                  <h2>Payment Method</h2>
+                <p>
+                  Looks like you haven't added anything to your cart yet.
+                  Explore our menu and order your favourite food.
+                </p>
 
-                  <label className="payment-option">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="Cash on Delivery"
-                      checked={
-                        paymentMethod === 'Cash on Delivery'
-                      }
-                      onChange={(e) =>
-                        setPaymentMethod(e.target.value)
-                      }
-                    />
+                <button
+                  className="place-order-btn"
+                  type="button"
+                  onClick={() => navigate('/home')}
+                >
+                  Explore Menu →
+                </button>
+              </div>
 
-                    <span>
-                      💵 Cash on Delivery
-                    </span>
-                  </label>
+            ) : (
 
-                  <label className="payment-option">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="UPI"
-                      checked={paymentMethod === 'UPI'}
-                      onChange={(e) =>
-                        setPaymentMethod(e.target.value)
-                      }
-                    />
+              <div className="checkout-grid">
 
-                    <span>
-                      📱 UPI
-                    </span>
-                  </label>
+                <section className="checkout-form">
 
-                </div>
+                  <div className="checkout-card">
+                    <h2>Delivery Details</h2>
 
-              </section>
-
-              {/* RIGHT SIDE */}
-              <section className="order-summary">
-
-                <div className="checkout-card">
-
-                  <h2>Order Summary</h2>
-
-                  {cartItems.length === 0 ? (
-                    <div className="empty-checkout">
-                      Your cart is empty.
+                    <div className="checkout-location">
+                      📍 <strong>Deliver to:</strong>{' '}
+                      {deliveryLocation}
                     </div>
-                  ) : (
-                    <>
-                      {cartItems.map((name) => {
-                        const item = cart[name]
 
-                        return (
-                          <div
-                            className="summary-item"
-                            key={name}
-                          >
-                            <div>
-                              <strong>{name}</strong>
+                    <div className="checkout-field">
+                      <label>Student Name</label>
+                      <input
+                        type="text"
+                        placeholder="Enter your name"
+                        value={studentName}
+                        onChange={(e) => setStudentName(e.target.value)}
+                      />
+                    </div>
 
-                              <span>
-                                {item.qty} × ₹{item.price}
-                              </span>
-                            </div>
+                    <div className="checkout-field">
+                      <label>Mobile Number</label>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength="10"
+                        placeholder="10-digit mobile number"
+                        value={mobileNumber}
+                        onChange={(e) =>
+                          setMobileNumber(e.target.value.replace(/\D/g, ''))
+                        }
+                      />
+                    </div>
 
-                            <strong>
-                              ₹{item.price * item.qty}
-                            </strong>
+                    <div className="checkout-field">
+                      <label>Room Number</label>
+                      <input
+                        type="text"
+                        placeholder="Example: A-204"
+                        value={roomNumber}
+                        onChange={(e) => setRoomNumber(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="checkout-field">
+                      <label>Delivery Instructions</label>
+                      <textarea
+                        placeholder="Example: Call me when you reach the gate"
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="checkout-card">
+                    <h2>Payment Method</h2>
+
+                    <label className="payment-option">
+                      <input
+                        type="radio"
+                        name="payment"
+                        value="Cash on Delivery"
+                        checked={paymentMethod === 'Cash on Delivery'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                      />
+                      <span>💵 Cash on Delivery</span>
+                    </label>
+
+                    <label className="payment-option">
+                      <input
+                        type="radio"
+                        name="payment"
+                        value="UPI"
+                        checked={paymentMethod === 'UPI'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                      />
+                      <span>📱 UPI</span>
+                    </label>
+                  </div>
+
+                </section>
+
+                <section className="order-summary">
+                  <div className="checkout-card">
+
+                    <h2>Order Summary</h2>
+
+                    {cartItems.map((name) => {
+                      const item = cart[name]
+
+                      return (
+                        <div className="summary-item" key={name}>
+                          <div>
+                            <strong>{name}</strong>
+                            <span>
+                              {item.qty} × ₹{item.price}
+                            </span>
                           </div>
-                        )
-                      })}
 
-                      <hr />
+                          <strong>
+                            ₹{item.price * item.qty}
+                          </strong>
+                        </div>
+                      )
+                    })}
 
-                      <div className="summary-row">
-                        <span>Items</span>
-                        <strong>{count}</strong>
-                      </div>
+                    <hr />
 
-                      <div className="summary-row">
-                        <span>Subtotal</span>
-                        <strong>₹{subtotal}</strong>
-                      </div>
+                    <div className="summary-row">
+                      <span>Items</span>
+                      <strong>{count}</strong>
+                    </div>
 
-                      <div className="summary-row">
-                        <span>Delivery Fee</span>
+                    <div className="summary-row">
+                      <span>Subtotal</span>
+                      <strong>₹{subtotal}</strong>
+                    </div>
 
-                        <strong className="green-text">
-                          ₹0
-                        </strong>
-                      </div>
+                    <div className="summary-row">
+                      <span>Delivery Fee</span>
+                      <strong className="green-text">₹0</strong>
+                    </div>
 
-                      <div className="summary-row">
-                        <span>Student Discount</span>
+                    <div className="summary-row">
+                      <span>Student Discount</span>
+                      <strong className="red-text">-₹{discount}</strong>
+                    </div>
 
-                        <strong className="red-text">
-                          -₹{discount}
-                        </strong>
-                      </div>
+                    <hr />
 
-                      <hr />
+                    <div className="summary-total">
+                      <span>Total</span>
+                      <strong>₹{total}</strong>
+                    </div>
 
-                      <div className="summary-total">
-                        <span>Total</span>
-                        <strong>₹{total}</strong>
-                      </div>
+                    <button
+                      className="place-order-btn"
+                      type="button"
+                      onClick={handlePlaceOrder}
+                    >
+                      Place Order →
+                    </button>
 
-                      <button
-                        className="place-order-btn"
-                        type="button"
-                        onClick={handlePlaceOrder}
-                      >
-                        Place Order →
-                      </button>
-                    </>
-                  )}
+                  </div>
+                </section>
 
-                </div>
-
-              </section>
-
-            </div>
+              </div>
+            )}
 
           </div>
-
         </main>
+
       ) : (
 
-        /* ORDER CONFIRMATION */
         <main className="confirmation-page">
-
           <div className="confirmation-card">
 
-            <div className="success-icon">
-              ✓
-            </div>
+            <div className="success-icon">✓</div>
 
             <h1>Order Confirmed! 🎉</h1>
 
             <p>
-              Your ChitkaraEats order has been placed
-              successfully.
+              Your ChitkaraEats order has been placed successfully.
             </p>
 
             <div className="order-id">
               Order ID:
-              <strong>
-                {orderDetails?.orderId}
-              </strong>
+              <strong>{orderDetails?.orderId}</strong>
             </div>
 
             <div className="confirmation-details">
 
               <p>
-                <strong>Name:</strong>{' '}
-                {orderDetails?.name}
+                <strong>Name:</strong> {orderDetails?.name}
               </p>
 
               <p>
-                <strong>Delivery:</strong>{' '}
-                {orderDetails?.location}
+                <strong>Mobile:</strong> {orderDetails?.mobile}
               </p>
 
               <p>
-                <strong>Payment:</strong>{' '}
-                {orderDetails?.payment}
+                <strong>Delivery:</strong> {orderDetails?.location}
               </p>
 
               <p>
-                <strong>Instructions:</strong>{' '}
-                {orderDetails?.instructions}
+                <strong>Payment:</strong> {orderDetails?.payment}
+              </p>
+
+              <p>
+                <strong>Instructions:</strong> {orderDetails?.instructions}
+              </p>
+
+              <p>
+                <strong>Total Paid:</strong> ₹{orderDetails?.total}
+              </p>
+
+              <p>
+                <strong>Order Date:</strong> {orderDetails?.date}
               </p>
 
             </div>
@@ -415,18 +386,14 @@ function Checkout() {
             </button>
 
           </div>
-
         </main>
       )}
 
-      {/* FOOTER */}
       <footer>
         <div className="container">
-
           <div className="copyright">
             © 2026 ChitkaraEats • Chitkara University, Punjab
           </div>
-
         </div>
       </footer>
 
