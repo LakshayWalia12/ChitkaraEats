@@ -6,7 +6,7 @@ import './App.css'
 const locations = {
   'Boys Hostels': [
     'Alfred Nobel Hostel',
-    'Archimedies Hostel',
+    'Archimedie Hostel',
     'Aristotle Hostel',
     'Armstrong Hostel',
     'Franklin Hostel'
