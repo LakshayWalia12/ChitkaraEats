@@ -1,7 +1,8 @@
-
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
+
+const API_URL = 'https://dummyjson.com/recipes?limit=12'
 
 const locations = {
   'Boys Hostels': [
@@ -77,6 +78,11 @@ function App() {
   const [student, setStudent] = useState(null)
   const [toast, setToast] = useState('')
 
+  // API states
+  const [apiRecipes, setApiRecipes] = useState([])
+  const [apiLoading, setApiLoading] = useState(false)
+  const [apiError, setApiError] = useState('')
+
   useEffect(() => {
     const savedStudent = JSON.parse(
       sessionStorage.getItem('chitkaraEatsStudent') || 'null'
@@ -88,7 +94,7 @@ function App() {
     sessionStorage.setItem('chitkaraEatsCart', JSON.stringify(cart))
   }, [cart])
 
-  // Search debounce: 350 milliseconds
+  // Search debounce
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -97,10 +103,39 @@ function App() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Filter and sort products
+  // Fetch recipes from external API
+  async function fetchRecipes() {
+    try {
+      setApiLoading(true)
+      setApiError('')
+
+      const response = await fetch(API_URL)
+
+      if (!response.ok) {
+        throw new Error('Unable to load recipes. Please try again.')
+      }
+
+      const data = await response.json()
+
+      if (!Array.isArray(data.recipes)) {
+        throw new Error('Invalid recipe data received.')
+      }
+
+      setApiRecipes(data.recipes)
+    } catch (error) {
+      setApiError(error.message || 'Something went wrong.')
+    } finally {
+      setApiLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchRecipes()
+  }, [])
+
+  // Filter and sort local products
   const filteredProducts = useMemo(() => {
     let result = [...products]
-
     const q = debouncedSearch.toLowerCase().trim()
 
     if (q) {
@@ -208,7 +243,6 @@ function App() {
       {/* NAVBAR */}
       <header className="navbar">
         <div className="container nav">
-
           <a className="logo" href="#">
             Chitkara<span>Eats</span>
           </a>
@@ -235,9 +269,7 @@ function App() {
 
           <div className="account">
             <span>{student ? `👤 ${student.name}` : 'Student'}</span>
-            <button type="button" onClick={logout}>
-              Logout
-            </button>
+            <button type="button" onClick={logout}>Logout</button>
           </div>
 
           <div className="search">
@@ -256,7 +288,6 @@ function App() {
           >
             🛒 Cart ({cartCount})
           </button>
-
         </div>
       </header>
 
@@ -278,12 +309,8 @@ function App() {
             </p>
 
             <div className="actions">
-              <a className="btn primary" href="#menu">
-                Order Now →
-              </a>
-              <a className="btn outline" href="#outlets">
-                Explore Outlets
-              </a>
+              <a className="btn primary" href="#menu">Order Now →</a>
+              <a className="btn outline" href="#outlets">Explore Outlets</a>
             </div>
 
             <div className="stats">
@@ -413,7 +440,7 @@ function App() {
         </div>
       </section>
 
-      {/* MENU */}
+      {/* LOCAL MENU */}
       <section id="menu">
         <div className="container">
           <div className="section-head">
@@ -423,7 +450,6 @@ function App() {
             </div>
           </div>
 
-          {/* FILTERS */}
           <div style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -480,7 +506,6 @@ function App() {
             Showing {filteredProducts.length} products
           </p>
 
-          {/* PRODUCT CARDS */}
           <div className="products">
             {filteredProducts.map(product => (
               <article
@@ -489,9 +514,7 @@ function App() {
                 onClick={() => setSelectedProduct(product)}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="product-img">
-                  {product.emoji}
-                </div>
+                <div className="product-img">{product.emoji}</div>
 
                 <div>
                   <h3>{product.name}</h3>
@@ -536,6 +559,135 @@ function App() {
                 Clear Filters
               </button>
             </div>
+          )}
+        </div>
+      </section>
+
+      {/* API MENU */}
+      <section id="api-menu" className="why">
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <h2>Explore More Food 🍽️</h2>
+              <p>Recipes loaded from an external food API</p>
+            </div>
+
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={fetchRecipes}
+              disabled={apiLoading}
+            >
+              {apiLoading ? 'Loading...' : '↻ Refresh Menu'}
+            </button>
+          </div>
+
+          {apiLoading && (
+            <div style={{
+              textAlign: 'center',
+              padding: '35px',
+              color: '#777'
+            }}>
+              <h3>Loading delicious recipes...</h3>
+              <p>Please wait while we fetch the food menu.</p>
+            </div>
+          )}
+
+          {apiError && !apiLoading && (
+            <div style={{
+              textAlign: 'center',
+              padding: '35px',
+              background: '#fff0f0',
+              borderRadius: '12px'
+            }}>
+              <h3>Unable to load menu 😕</h3>
+              <p>{apiError}</p>
+              <button
+                type="button"
+                className="add"
+                onClick={fetchRecipes}
+                style={{ marginTop: '12px' }}
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {!apiLoading && !apiError && apiRecipes.length > 0 && (
+            <>
+              <p style={{ marginBottom: '20px', color: '#777' }}>
+                Showing {apiRecipes.length} recipes from DummyJSON API
+              </p>
+
+              <div className="products">
+                {apiRecipes.map(recipe => (
+                  <article
+                    className="card product"
+                    key={recipe.id}
+                  >
+                    <img
+                      src={recipe.image}
+                      alt={recipe.name}
+                      loading="lazy"
+                      style={{
+                        width: '100%',
+                        height: '190px',
+                        objectFit: 'cover',
+                        borderRadius: '12px'
+                      }}
+                    />
+
+                    <div style={{ paddingTop: '12px' }}>
+                      <h3>{recipe.name}</h3>
+
+                      <p style={{ margin: '8px 0' }}>
+                        {recipe.cuisine} Cuisine
+                      </p>
+
+                      <small style={{ color: '#777' }}>
+                        ⭐ {recipe.rating} • {recipe.reviewCount} reviews
+                      </small>
+
+                      <p style={{ marginTop: '8px', fontSize: '13px' }}>
+                        ⏱️ Prep: {recipe.prepTimeMinutes} min
+                        <br />
+                        🍽️ Servings: {recipe.servings}
+                        <br />
+                        📊 Difficulty: {recipe.difficulty}
+                      </p>
+
+                      <details style={{ marginTop: '12px' }}>
+                        <summary style={{
+                          cursor: 'pointer',
+                          color: '#d32f2f',
+                          fontWeight: 'bold'
+                        }}>
+                          View Ingredients
+                        </summary>
+
+                        <ul style={{
+                          paddingLeft: '20px',
+                          marginTop: '10px'
+                        }}>
+                          {recipe.ingredients.map((ingredient, index) => (
+                            <li key={index}>{ingredient}</li>
+                          ))}
+                        </ul>
+                      </details>
+
+                      <p style={{
+                        marginTop: '12px',
+                        fontSize: '12px',
+                        color: '#777'
+                      }}>
+                        Recipe information only. Campus selling price is not
+                        provided by this API.
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </section>
